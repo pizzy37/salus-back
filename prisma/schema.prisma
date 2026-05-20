@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  conducteur
+  admin
+}
+
+enum Sexe {
+  homme
+  femme
+  autre
+}
+
+enum TypePermis {
+  A
+  B
+  C
+  D
+  EB
+  EC
+}
+
+enum BloodGroup {
+  A_plus
+  A_minus
+  B_plus
+  B_minus
+  AB_plus
+  AB_minus
+  O_plus
+  O_minus
+}
+
+enum AlertStatus {
+  pending
+  sent
+  cancelled
+}
+
+model User {
+  id               String           @id @default(uuid())
+  nom              String
+  prenom           String
+  email            String           @unique
+  password         String
+  telephone        String
+  sexe             Sexe?
+  age              Int?
+  adresse          String?
+  type_permis      TypePermis?
+  role             Role             @default(conducteur)
+  created_at       DateTime         @default(now())
+  vehicle          Vehicle?
+  medicalData      MedicalData?
+  emergencyContact EmergencyContact[] 
+  alerts           Alert[]
+  settings         Settings?
+}
+
+model Vehicle {
+  id              String @id @default(uuid())
+  user            User   @relation(fields: [user_id], references: [id])
+  user_id         String @unique
+  immatriculation String
+  modele          String?
+  couleur         String
+  type_vehicule   String
+  numero_permis   String
+}
+
+model MedicalData {
+  id                String     @id @default(uuid())
+  user              User       @relation(fields: [user_id], references: [id])
+  user_id           String     @unique
+  groupe_sanguin    BloodGroup
+  maladie_chronique String
+}
+
+model EmergencyContact {
+  id               String     @id @default(uuid())
+  user             User       @relation(fields: [user_id], references: [id])
+  user_id          String
+  ordre            Int
+  nom_proche       String
+  telephone_proche String
+  groupe_sanguin   BloodGroup?
+  obligatoire      Boolean    @default(false)
+
+  @@unique([user_id, ordre])
+}
+
+model Alert {
+  id           String      @id @default(uuid())
+  user         User        @relation(fields: [user_id], references: [id])
+  user_id      String
+  latitude     Float
+  longitude    Float
+  statut       AlertStatus @default(pending)
+  created_at   DateTime    @default(now())
+  cancelled_at DateTime?
+}
+
+model Settings {
+  id                String  @id @default(uuid())
+  user              User    @relation(fields: [user_id], references: [id])
+  user_id           String  @unique
+  dispositif_actif  Boolean @default(true)
+  delai_annulation  Int     @default(30)
+  notifications     Boolean @default(true)
+}
